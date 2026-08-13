@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打地鼠游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .hole {
+            aspect-ratio: 1;
+            background: #8B4513;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: inset 0 10px 20px rgba(0, 0, 0, 0.5);
+            transition: transform 0.1s;
+        }
+
+        .hole:active {
+            transform: scale(0.95);
+        }
+
+        .mole {
+            position: absolute;
+            bottom: -100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 80%;
+            background: linear-gradient(to bottom, #DEB887 0%, #D2691E 100%);
+            border-radius: 50% 50% 0 0;
+            transition: bottom 0.3s ease-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5em;
+        }
+
+        .hole.active .mole {
+            bottom: 10%;
+        }
+
+        .mole.hit {
+            background: linear-gradient(to bottom, #FF6B6B 0%, #C92A2A 100%);
+            animation: hit 0.3s ease-in;
+        }
+
+        @keyframes hit {
+            0% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(0.8); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .difficulty {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .difficulty button {
+            padding: 10px 20px;
+            font-size: 0.9em;
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .difficulty button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.2em;
+            color: #666;
+            min-height: 30px;
+        }
+
+        @media (max-width: 500px) {
+            .grid {
+                gap: 10px;
+            }
+            
+            .mole {
+                font-size: 2em;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎮 打地鼠</h1>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-label">得分</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">时间</div>
+                <div class="stat-value" id="time">30</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">最高分</div>
+                <div class="stat-value" id="highScore">0</div>
+            </div>
+        </div>
+
+        <div class="difficulty">
+            <button onclick="setDifficulty('easy')" id="easy">简单</button>
+            <button onclick="setDifficulty('medium')" id="medium" class="active">中等</button>
+            <button onclick="setDifficulty('hard')" id="hard">困难</button>
+        </div>
+
+        <div class="grid" id="grid">
+            <!-- 地鼠洞将由 JavaScript 生成 -->
+        </div>
+
+        <div class="controls">
+            <button class="start-btn" id="startBtn" onclick="startGame()">开始游戏</button>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 30;
+        let gameInterval;
+        let moleInterval;
+        let isPlaying = false;
+        let difficulty = 'medium';
+        let highScore = localStorage.getItem('whackAMoleHighScore') || 0;
+        let moleSpeed = 1000;
+        let lastHole = null;
+
+        const difficulties = {
+            easy: { speed: 1500, label: '简单' },
+            medium: { speed: 1000, label: '中等' },
+            hard: { speed: 600, label: '困难' }
+        };
+
+        document.getElementById('highScore').textContent = highScore;
+
+        function createGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const hole = document.createElement('div');
+                hole.className = 'hole';
+                hole.dataset.index = i;
+                
+                const mole = document.createElement('div');
+                mole.className = 'mole';
+                mole.textContent = '🐹';
+                
+                hole.appendChild(mole);
+                hole.addEventListener('click', () => whack(hole));
+                
+                grid.appendChild(hole);
+            }
+        }
+
+        function setDifficulty(level) {
+            if (isPlaying) return;
+            
+            difficulty = level;
+            moleSpeed = difficulties[level].speed;
+            
+            document.querySelectorAll('.difficulty button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(level).classList.add('active');
+        }
+
+        function randomHole() {
+            const holes = document.querySelectorAll('.hole');
+            const index = Math.floor(Math.random() * holes.length);
+            const hole = holes[index];
+            
+            if (hole === lastHole) {
+                return randomHole();
+            }
+            
+            lastHole = hole;
+            return hole;
+        }
+
+        function showMole() {
+            if (!isPlaying) return;
+            
+            const hole = randomHole();
+            const mole = hole.querySelector('.mole');
+            
+            hole.classList.add('active');
+            mole.classList.remove('hit');
+            
+            setTimeout(() => {
+                if (isPlaying) {
+                    hole.classList.remove('active');
+                }
+            }, moleSpeed * 0.7);
+        }
+
+        function whack(hole) {
+            if (!isPlaying) return;
+            
+            const mole = hole.querySelector('.mole');
+            
+            if (hole.classList.contains('active') && !mole.classList.contains('hit')) {
+                score += 10;
+                document.getElementById('score').textContent = score;
+                mole.classList.add('hit');
+                
+                // 播放音效（可选）
+                playSound();
+                
+                setTimeout(() => {
+                    hole.classList.remove('active');
+                }, 200);
+            }
+        }
+
+        function playSound() {
+            // 简单的点击音效
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            document.getElementById('time').textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }
+
+        function startGame() {
+            if (isPlaying) return;
+            
+            score = 0;
+            timeLeft = 30;
+            isPlaying = true;
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('time').textContent = timeLeft;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('message').textContent = '';
+            
+            // 清除所有地鼠
+            document.querySelectorAll('.hole').forEach(hole => {
+                hole.classList.remove('active');
+            });
+            
+            gameInterval = setInterval(updateTimer, 1000);
+            moleInterval = setInterval(showMole, moleSpeed);
+            
+            // 立即显示第一个地鼠
+            showMole();
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(gameInterval);
+            clearInterval(moleInterval);
+            
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('message').textContent = `游戏结束！最终得分：${score}`;
+            
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('whackAMoleHighScore', highScore);
+                document.getElementById('highScore').textContent = highScore;
+                document.getElementById('message').textContent += ' 🎉 新纪录！';
+            }
+            
+            // 清除所有地鼠
+            document.querySelectorAll('.hole').forEach(hole => {
+                hole.classList.remove('active');
+            });
+        }
+
+        // 初始化游戏
+        createGrid();
+    </script>
+</body>
+</html>

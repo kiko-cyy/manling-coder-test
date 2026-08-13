@@ -1,1 +1,1 @@
-target/
+Nothing needs to be ignored in this case. The only file added is a source code file (.html), which should not be ignored. There are no build artifacts, dependencies, or temporary files in the changes.
